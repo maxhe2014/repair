@@ -1,8 +1,12 @@
 # Copyright (C) 2022 ForgeFlow S.L.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html)
 
+import logging
+
 from odoo import _, fields, models
 from odoo.exceptions import ValidationError
+
+_logger = logging.getLogger(__name__)
 
 
 class Repair(models.Model):
@@ -77,6 +81,16 @@ class Repair(models.Model):
                             "quantity": repair.remaining_quantity,
                         }
                     )
+                    if not transfer_wizard._get_picking_type():
+                        _logger.warning(
+                            "Skipping automatic transfer for repair order %s: "
+                            "no internal operation type found for source "
+                            "location %s or destination location %s.",
+                            repair.name,
+                            repair.location_id.display_name,
+                            repair.product_location_dest_id.display_name,
+                        )
+                        continue
                     transfer_wizard.action_create_transfer()
                     repair.picking_ids.button_validate()
         return True

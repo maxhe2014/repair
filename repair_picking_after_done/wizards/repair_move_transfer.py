@@ -21,8 +21,20 @@ class MrpInventoryProcure(models.TransientModel):
 
     def _get_picking_type(self):
         self.ensure_one()
-        warehouse = self.repair_order_id.location_id.warehouse_id
-        return warehouse.int_type_id
+        warehouses = (
+            self.repair_order_id.location_id.warehouse_id
+            | self.location_dest_id.warehouse_id
+        )
+        picking_type = warehouses.mapped("int_type_id")[:1]
+        if not picking_type:
+            picking_type = self.env["stock.picking.type"].search(
+                [
+                    ("code", "=", "internal"),
+                    ("company_id", "=", self.repair_order_id.company_id.id),
+                ],
+                limit=1,
+            )
+        return picking_type
 
     def _prepare_picking_vals(self):
         return {
@@ -53,6 +65,15 @@ class MrpInventoryProcure(models.TransientModel):
 
     def action_create_transfer(self):
         self.ensure_one()
+
+        if not self._get_picking_type():
+            raise UserError(
+                _(
+                    "No internal operation type was found for the repair order's "
+                    "source location or destination location. Please configure an "
+                    "internal operation type on the related warehouse."
+                )
+            )
 
         if (
             float_compare(
