@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Copyright 2026 metaodoo.com
+  License OPL-1 (https://www.odoo.com/documentation/17.0/legal/licenses.html).
+-->
+<odoo>
+    <record id="view_repair_order_form_filter_inherit_lot" model="ir.ui.view">
+        <field name="name">repair.order.search.inherit.lot</field>
+        <field name="model">repair.order</field>
+        <field name="inherit_id" ref="repair.view_repair_order_form_filter" />
+        <field name="arch" type="xml">
+            <!-- A: expose lot_id as a dedicated filterable field -->
+            <field name="product_id" position="after">
+                <field
+                    name="lot_id"
+                    string="序列号"
+                    groups="stock.group_production_lot"
+                    options="{'no_create': True, 'no_create_edit': True}"
+                />
+            </field>
+            <!-- B: extend the main search box to also match lot/SN number -->
+            <field name="name" position="attributes">
+                <attribute name="filter_domain">['|', ('name', 'ilike', self), '|', ('product_id', 'ilike', self), ('lot_id.name', 'ilike', self)]</attribute>
+            </field>
+        </field>
+    </record>
+</odoo>
